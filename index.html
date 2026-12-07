@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, exact and calm; a teaching bench that shows its working
+   IDEA: a medicine box with a dispensing label; each review step is one panel of the box
+   PICTURE: the live forest plot (and the PRISMA diagram) carry the page; the step strip is the box's flaps
+   COLOUR and TYPE: white, emerald #00a86b block, pale pink #ffd6e0 notes, black ink; Schibsted Grotesk 800 + 400
+   LAYOUT: emerald header band, step strip, one working panel per step with a pink teaching note */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f4ee);--muted:light-dark(#56625c,#9db8aa);
+--em:#00a86b;--em-ink:light-dark(#00704a,#3fd69a);--em-deep:light-dark(#00804f,#03301f);
+--pink:light-dark(#ffd6e0,#3d1f29);--pink-ink:light-dark(#5a1d2e,#ffd6e0);
+--line:light-dark(#d5ddd8,#1d3a2d);--soft:light-dark(#f3f7f5,#08231a);--card:light-dark(#ffffff,#061b13);
+--hi:#c62828;--hi-bg:light-dark(#fde2e2,#4a1616);--some:light-dark(#9a6500,#ffd27a);--some-bg:light-dark(#fff1cc,#3d2e08);--lo-bg:light-dark(#d6f5e7,#0b3a27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px;margin-top:1.4em}
+a{color:var(--em-ink)}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{background:var(--em-deep);color:#fff;padding-block:22px 18px}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.brand b{display:block;font-size:clamp(30px,4.4vw,46px);font-weight:800;line-height:1.02;letter-spacing:-.01em}
+.brand span{opacity:.9;font-size:16px}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tbtns button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7)}
+.tbtns button:hover{background:rgba(255,255,255,.12)}
+nav.steps{border-bottom:1px solid var(--line);background:var(--soft);position:sticky;top:0;z-index:5}
+nav.steps .wrap{display:flex;overflow-x:auto;scrollbar-width:thin}
+nav.steps a{flex:1 0 auto;display:flex;flex-direction:column;padding:10px 16px 9px;text-decoration:none;color:var(--ink);border-right:1px solid var(--line);border-bottom:4px solid transparent;min-height:56px}
+nav.steps a:first-child{border-left:1px solid var(--line)}
+nav.steps a small{color:var(--muted);font-size:13px}
+nav.steps a b{font-size:16px}
+nav.steps a[aria-current=page]{background:var(--card);border-bottom-color:var(--em)}
+main section{display:none}main section.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px;align-items:start}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 20px}
+.note{background:var(--pink);color:var(--pink-ink);padding:18px 20px;font-size:15px}
+.note h4{margin:0 0 6px;font-size:16px}.note p{margin:.4em 0}.note ul{padding-left:1.1em;margin:.4em 0}
+label{display:block;font-weight:500;font-size:15px;margin-bottom:4px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--card);border:1.5px solid var(--line);padding:9px 11px;border-radius:2px;min-height:44px}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--card);cursor:pointer;border-radius:2px;font-weight:500}
+button.pri{background:var(--em);border-color:var(--em);color:#00130b;font-weight:700}
+button.sm{min-height:36px;padding:4px 12px;font-size:15px}
+button:hover{filter:brightness(.96)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fld{margin-bottom:14px}
+.muted{color:var(--muted)}.small{font-size:14px}
+pre{background:var(--soft);border:1px solid var(--line);padding:14px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:520px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700;font-size:14px;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+table input[type=text],table input[type=number]{min-height:38px;padding:6px 8px;font-size:15px}
+.scroll{overflow-x:auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;color:var(--ink)}
+.result{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(auto-fit,minmax(150px,1fr));gap:0;border:1.5px solid var(--ink);margin:14px 0 18px}
+.result>div{padding:14px 16px;border-right:1px solid var(--line)}
+.result>div:last-child{border-right:0}
+.result .big{background:var(--em);color:#00130b}
+.result .big b{display:block;font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.05;white-space:nowrap}
+.result small{display:block;font-size:13px;opacity:.85}
+.result .v{font-size:22px;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;font-size:13px;font-weight:700;border-radius:2px;white-space:nowrap}
+.t-inc{background:var(--lo-bg)}.t-exc{background:var(--hi-bg)}.t-may{background:var(--some-bg)}.t-dup{background:var(--soft);border:1px solid var(--line)}
+.rob{width:34px;height:34px;border-radius:50%;border:0;padding:0;min-height:0;font-weight:800;font-size:15px}
+.rob.L{background:var(--em);color:#00130b}.rob.S{background:#f2c14e;color:#2a1d00}.rob.H{background:var(--hi);color:#fff}.rob.N{background:var(--soft);border:1.5px dashed var(--line);color:var(--muted)}
+.scr{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px}
+.rlist{max-height:560px;overflow:auto;border:1px solid var(--line)}
+.rlist button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 12px;min-height:44px;font-weight:400;font-size:14px}
+.rlist button[aria-current=true]{background:var(--soft);box-shadow:inset 4px 0 0 var(--em)}
+.rcard{border:1.5px solid var(--ink);padding:18px 20px}
+.rcard h3{margin-top:0}
+mark{background:#ffe066;color:#111;padding:0 1px}
+.prog{height:10px;background:var(--soft);border:1px solid var(--line);margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--em)}
+.err{color:var(--hi);font-size:14px}
+details{border-top:1px solid var(--line);padding:10px 0}details summary{cursor:pointer;font-weight:700;min-height:32px}
+dialog{max-width:640px;width:calc(100% - 32px);border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sof td,.sof th{font-size:14px}
+.cert{font-size:18px;letter-spacing:2px;color:var(--em-ink);white-space:nowrap}
+.prisma{background:#fff;border:1px solid var(--line);padding:10px}
+.prisma svg{width:100%;height:auto;display:block}
+.sample{font-size:13px;color:var(--muted);margin:4px 0 12px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.scr{grid-template-columns:minmax(0,1fr)}.rlist{max-height:240px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.result{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.result .big{grid-column:1/-1}}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <div class="brand"><b>Evidence Workbench</b><span>A free, open systematic review and meta-analysis bench for teaching: from question to R code.</span></div>
+  <div class="tbtns"><button id="openProj" type="button">Project file</button></div>
+</div></header>
+<nav class="steps" aria-label="Review steps"><div class="wrap" id="stepnav"></div></nav>
+<main>
+<section id="v-question" class="band"><div class="wrap"></div></section>
+<section id="v-search" class="band"><div class="wrap"></div></section>
+<section id="v-screen" class="band"><div class="wrap"></div></section>
+<section id="v-extract" class="band"><div class="wrap"></div></section>
+<section id="v-analyse" class="band"><div class="wrap"></div></section>
+<section id="v-report" class="band"><div class="wrap"></div></section>
+</main>
+<footer class="band muted small"><div class="wrap">Everything stays in this browser; nothing is uploaded. Save your work with <b>Project file</b>. Methods follow the Cochrane Handbook (version 6.5), PRISMA 2020 and GRADE. The statistics are written to match R's metafor package; check them against the R code on the Report step.</div></footer>
+
+<dialog id="proj"><h2>Project file</h2>
+<p class="muted small">Your review is kept in this browser automatically. To move it to another computer or keep a copy, copy the project as JSON and save it in a text file.</p>
+<div class="row" style="margin-bottom:14px"><button type="button" class="pri" id="pjCopy">Copy project as JSON</button><button type="button" id="pjCsv">Copy study data as CSV</button></div>
+<div class="fld"><label for="pjText">Load a project <small>(paste JSON or choose a .json file)</small></label><textarea id="pjText" rows="4"></textarea></div>
+<div class="row" style="margin-bottom:14px"><button type="button" id="pjLoad">Load pasted JSON</button><input type="file" id="pjFile" accept=".json,application/json,text/plain"></div>
+<div class="row"><button type="button" id="pjSample">Load the BCG sample review</button><button type="button" id="pjBlank">Start a blank review</button><button type="button" id="pjClose">Close</button></div>
+<p id="pjMsg" class="small muted" role="status"></p>
+</dialog>
+
+<script>
+{
+/* ===== STATISTICS (kept free of the page so it can be tested) ===== */
+const S=(()=>{
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const lg=x=>{const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,t=x+5.5;t-=(x+.5)*Math.log(t);let s=1.000000000190015;for(const v of c)s+=v/++y;return -t+Math.log(2.5066282746310005*s/x)};
+function gP(a,x){if(x<=0)return 0;if(x<a+1){let ap=a,s=1/a,d=s;for(let n=0;n<1000;n++){ap++;d*=x/ap;s+=d;if(Math.abs(d)<Math.abs(s)*1e-15)break}return s*Math.exp(-x+a*Math.log(x)-lg(a))}
+ let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<1000;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const e=d*c;h*=e;if(Math.abs(e-1)<1e-15)break}return 1-Math.exp(-x+a*Math.log(x)-lg(a))*h}
+const pnorm=z=>{const p=.5*gP(.5,z*z/2);return z>=0?.5+p:.5-p};
+const pchisq=(q,df)=>df>0?Math.max(0,1-gP(df/2,q/2)):NaN;
+function bcf(a,b,x){const qab=a+b,qap=a+1,qam=a-1,T=1e-300;let c=1,d=1-qab*x/qap;if(Math.abs(d)<T)d=T;d=1/d;let h=d;
+ for(let m=1;m<1000;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;h*=d*c;
+ aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;const e=d*c;h*=e;if(Math.abs(e-1)<1e-15)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b}
+const pt2=(t,df)=>ibeta(df/(df+t*t),df/2,.5);
+const Z=1.959963984540054;
+function tcrit(df){if(!isFinite(df))return Z;let lo=0,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(pt2(m,df)>.05)lo=m;else hi=m}return(lo+hi)/2}
+function pool(y,v,method,hk){
+ const k=y.length;if(!k)return null;
+ const w=v.map(x=>1/x),sw=sum(w),sw2=sum(w.map(x=>x*x)),mfe=sum(w.map((x,i)=>x*y[i]))/sw;
+ const Q=sum(w.map((x,i)=>x*(y[i]-mfe)**2)),dfQ=k-1,C=sw-sw2/sw;
+ let t2=0,it=0;
+ if(method!=='FE'&&k>1){t2=Math.max(0,(Q-dfQ)/C);
+  if(method==='REML'){for(it=1;it<=500;it++){const W=v.map(x=>1/(x+t2)),sW=sum(W),sW2=sum(W.map(x=>x*x)),sW3=sum(W.map(x=>x**3)),mu=sum(W.map((x,i)=>x*y[i]))/sW;
+   const trP=sW-sW2/sW,trPP=sW2-2*sW3/sW+sW2*sW2/(sW*sW),num=sum(W.map((x,i)=>x*x*(y[i]-mu)**2))-trP;const nt=Math.max(0,t2+num/trPP);if(Math.abs(nt-t2)<1e-12){t2=nt;break}t2=nt}}}
+ const W=v.map(x=>1/(x+t2)),sW=sum(W),mu=sum(W.map((x,i)=>x*y[i]))/sW;
+ let se=Math.sqrt(1/sW),crit=Z,df=Infinity;
+ const useHK=hk&&method!=='FE'&&k>1;
+ if(useHK){const q=sum(W.map((x,i)=>x*(y[i]-mu)**2))/(k-1);se=Math.sqrt(q/sW);df=k-1;crit=tcrit(df)}
+ const stat=mu/se,p=useHK?pt2(Math.abs(stat),df):2*(1-pnorm(Math.abs(stat)));
+ const s2=k>1?dfQ/C:NaN;
+ const I2=k<2?NaN:method==='FE'?Math.max(0,(Q-dfQ)/Q)*100:100*t2/(t2+s2);
+ const H2=k<2?NaN:method==='FE'?Q/dfQ:(t2+s2)/s2;
+ let pi=null;if(method!=='FE'&&k>=3){const tc=tcrit(k-2),h=tc*Math.sqrt(t2+se*se);pi=[mu-h,mu+h]}
+ return{k,mu,se,lo:mu-crit*se,hi:mu+crit*se,stat,p,hk:useHK,df,Q,dfQ,pQ:pchisq(Q,dfQ),t2,I2,H2,pi,w:W.map(x=>100*x/sW),method,it}}
+function egger(y,v){const k=y.length;if(k<3)return null;const se=v.map(Math.sqrt),X=se.map(s=>1/s),Y=y.map((t,i)=>t/se[i]);
+ const mx=sum(X)/k,my=sum(Y)/k,sxx=sum(X.map(x=>(x-mx)**2)),sxy=sum(X.map((x,i)=>(x-mx)*(Y[i]-my))),b1=sxy/sxx,b0=my-b1*mx;
+ const s2=sum(Y.map((yy,i)=>(yy-b0-b1*X[i])**2))/(k-2),seb=Math.sqrt(s2*(1/k+mx*mx/sxx)),t=b0/seb;return{b0,seb,t,df:k-2,p:pt2(Math.abs(t),k-2)}}
+return{sum,lg,pnorm,pchisq,pt2,tcrit,pool,egger,Z};
+})();
+/* ===== END STATISTICS ===== */
+
+const $=s=>document.querySelector(s),sum=S.sum;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='evidence-workbench-v1';
+const VIEWS=[['question','Question','PICO and protocol'],['search','Search','Strategy and sources'],['screen','Screen','Records and decisions'],['extract','Extract','Data and risk of bias'],['analyse','Analyse','Pool and explore'],['report','Report','PRISMA, GRADE, R']];
+const ROBD=['Randomisation process','Deviations from intended interventions','Missing outcome data','Measurement of the outcome','Selection of the reported result'];
+const REASONS=['Wrong population','Wrong intervention','Wrong comparator','Wrong outcome','Wrong study design','Duplicate report','Full text not available'];
+const MEAS={binary:['RR','OR','RD'],continuous:['MD','SMD'],generic:['HR','OR','RR','MD','SMD','RD'],corr:['COR']};
+const MNAME={RR:'Risk ratio',OR:'Odds ratio',RD:'Risk difference',MD:'Mean difference',SMD:'Standardised mean difference (Hedges g)',HR:'Hazard ratio',COR:'Correlation (pooled on Fisher z)'};
+const TYPES={binary:'Two groups, events and totals',continuous:'Two groups, means and SDs',generic:'Estimate with 95% CI',corr:'Correlation and sample size'};
+const FIELDS={binary:[['e1','Events I'],['n1','Total I'],['e2','Events C'],['n2','Total C']],continuous:[['m1','Mean I'],['sd1','SD I'],['n1','N I'],['m2','Mean C'],['sd2','SD C'],['n2','N C']],generic:[['est','Estimate'],['lo','Lower'],['hi','Upper'],['n','N']],corr:[['r','r'],['n','N']]};
+const MODELS={REML:'Random effects (REML)',DL:'Random effects (DerSimonian-Laird)',FE:'Fixed effect (inverse variance)'};
+const isRatio=m=>['RR','OR','HR'].includes(m);
+const bt=(m,y)=>isRatio(m)?Math.exp(y):m==='COR'?Math.tanh(y):y;
+const nullV=m=>isRatio(m)?1:0;
+const f=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'–';
+const fp=p=>!Number.isFinite(p)?'–':p<.001?'< 0.001':p.toFixed(3);
+const ci=(m,lo,hi)=>`${f(bt(m,lo))} to ${f(bt(m,hi))}`;
+
+/* ----- sample: BCG vaccine trials (Colditz et al. 1994; metafor dat.bcg) ----- */
+function sample(){
+ const B=[['Aronson',1948,4,123,11,139,'Random'],['Ferguson & Simes',1949,6,306,29,303,'Random'],['Rosenthal et al',1960,3,231,11,220,'Random'],['Hart & Sutherland',1977,62,13598,248,12867,'Random'],['Frimodt-Moller et al',1973,33,5069,47,5808,'Alternate'],['Stein & Aronson',1953,180,1541,372,1451,'Alternate'],['Vandiviere et al',1973,8,2545,10,629,'Random'],['TPT Madras',1980,505,88391,499,88391,'Random'],['Coetzee & Berjak',1968,29,7499,45,7277,'Random'],['Rosenthal et al',1961,17,1716,65,1665,'Systematic'],['Comstock et al',1974,186,50634,141,27338,'Systematic'],['Comstock & Webster',1969,5,2498,3,2341,'Systematic'],['Comstock et al',1976,27,16913,29,17854,'Systematic']];
+ const robFor=(a,i)=>a==='Random'?['L',i%3?'L':'S','L',i%4?'S':'L','S']:['H','S',i%2?'L':'S','S','S'];
+ let id=1;const records=[],studies=[];
+ B.forEach(([a,y,e1,n1,e2,n2,al],i)=>{const sid='s'+(i+1);studies.push({id:sid,name:a,year:y,sub:al,e1,n1,e2,n2,rob:robFor(al,i)});
+  records.push({id:id++,title:`Controlled trial of BCG vaccination against tuberculosis (${a}, ${y})`,authors:a,year:String(y),doi:'',abstract:`Sample record. ${al==='Random'?'Randomised':al==='Alternate'?'Alternately allocated':'Systematically allocated'} trial comparing BCG vaccination with no vaccination; outcome is incident tuberculosis. Counts as published in Colditz et al. (1994) and metafor's dat.bcg.`,ta:'inc',ft:'inc',reason:'',dup:false,sid})});
+ const X=[['Cost-effectiveness of neonatal BCG programmes in high-burden settings','Sample record. Modelling study of programme costs; no trial data.','exc','',''],['BCG intravesical therapy for non-muscle-invasive bladder cancer','Sample record. Oncology trial unrelated to tuberculosis prevention.','exc','',''],['A history of the BCG vaccine: a narrative review','Sample record. Narrative review without primary data.','exc','',''],['Tuberculin skin test conversion after BCG in infants','Sample record. Randomised comparison of vaccine strains; outcome is tuberculin reactivity rather than tuberculosis.','may','exc','Wrong outcome'],['Case-control study of BCG and tuberculous meningitis in children','Sample record. Case-control design.','inc','exc','Wrong study design'],['Long-term follow-up of a BCG trial cohort after six decades','Sample record. Possible later report of an included trial.','','','']];
+ X.forEach(([t,ab,ta,ft,r])=>records.push({id:id++,title:t,authors:'',year:'',doi:'',abstract:ab,ta,ft,reason:r,dup:false}));
+ records.push({...records[0],id:id++,ta:'',ft:'',dup:true,sid:undefined});
+ return{v:1,title:'BCG vaccine for preventing tuberculosis',isSample:true,framework:'PICO',
+  pico:{P:'People of any age without previous tuberculosis',I:'BCG vaccination',C:'No vaccination or placebo',O:'Incident tuberculosis (any form), at the longest follow-up',S:'Randomised and quasi-randomised controlled trials',T:'Any setting; no language or date limits'},
+  incl:'Trials allocating people to BCG vaccine or no vaccine/placebo and reporting tuberculosis cases in each arm.',excl:'Revaccination studies; studies of BCG for other conditions; observational designs.',
+  search:{syntax:'pubmed',rct:true,blocks:{P:'',I:'MeSH: BCG Vaccine\nBCG\nBacillus Calmette-Guerin\nCalmette-Guerin bacillus',C:'',O:'MeSH: Tuberculosis\ntuberculosis\nTB'},dbs:[{name:'MEDLINE (PubMed)',hits:412},{name:'Embase',hits:538},{name:'Cochrane CENTRAL',hits:196}],date:'2026-12-01'},
+  records,nextId:id,type:'binary',outcome:'Tuberculosis',gI:'BCG',gC:'Control',studies,
+  measure:'RR',model:'REML',hk:false,useSub:false,subName:'Allocation method',lowerBetter:true,
+  prisma:{regs:21,dupes:389,auto:0,other:0,excTA:741,notRetrieved:2,reasons:[{r:'Wrong study design',n:9},{r:'Wrong comparator',n:6},{r:'Wrong outcome',n:5},{r:'Duplicate report',n:2}]},
+  grade:{design:'rct',rob:-1,inc:-1,ind:0,imp:0,pub:0,why:{rob:'Most weight comes from trials with some concerns, and quasi-randomised trials are at high risk from allocation.',inc:'I² above 90% and the prediction interval crosses 1; effects vary with latitude.',ind:'',imp:'',pub:''}}};
+}
+function blank(){return{v:1,title:'',framework:'PICO',pico:{P:'',I:'',C:'',O:'',S:'',T:''},incl:'',excl:'',search:{syntax:'pubmed',rct:false,blocks:{P:'',I:'',C:'',O:''},dbs:[{name:'MEDLINE (PubMed)',hits:''}],date:''},records:[],nextId:1,type:'binary',outcome:'',gI:'Intervention',gC:'Control',studies:[],measure:'RR',model:'REML',hk:false,useSub:false,subName:'Subgroup',lowerBetter:true,prisma:{regs:0,dupes:0,auto:0,other:0,excTA:0,notRetrieved:0,reasons:[]},grade:{design:'rct',rob:0,inc:0,ind:0,imp:0,pub:0,why:{rob:'',inc:'',ind:'',imp:'',pub:''}}}}
+function load(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===1)return o}}catch(e){}return null}
+let st=load()||sample();
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},250)}
+const ui={view:'analyse',stage:'ta',filter:'all',cur:null};
+
+/* ----- effect sizes ----- */
+function effect(s,type,m){
+ const N=k=>{const v=s[k];return v===''||v==null?NaN:+v};
+ if(type==='binary'){let a=N('e1'),n1=N('n1'),c=N('e2'),n2=N('n2');
+  if(![a,n1,c,n2].every(Number.isFinite))return{err:'Missing data'};
+  if(a<0||c<0||a>n1||c>n2||n1<=0||n2<=0)return{err:'Events must lie between 0 and the total'};
+  if(m!=='RD'&&a===0&&c===0)return{err:'No events in either group: not estimable for '+m};
+  let b=n1-a,d=n2-c,cc=false;
+  if(m!=='RD'&&(a===0||b===0||c===0||d===0)){a+=.5;b+=.5;c+=.5;d+=.5;n1+=1;n2+=1;cc=true}
+  if(m==='OR')return{y:Math.log(a*d/(b*c)),v:1/a+1/b+1/c+1/d,cc};
+  if(m==='RR')return{y:Math.log((a/n1)/(c/n2)),v:1/a-1/n1+1/c-1/n2,cc};
+  const p1=a/n1,p2=c/n2,v=p1*(1-p1)/n1+p2*(1-p2)/n2;if(!(v>0))return{err:'Zero variance'};return{y:p1-p2,v}}
+ if(type==='continuous'){const[m1,s1,n1,m2,s2,n2]=['m1','sd1','n1','m2','sd2','n2'].map(N);
+  if(![m1,s1,n1,m2,s2,n2].every(Number.isFinite))return{err:'Missing data'};
+  if(s1<=0||s2<=0||n1<2||n2<2)return{err:'Needs SD above 0 and at least 2 per group'};
+  if(m==='MD')return{y:m1-m2,v:s1*s1/n1+s2*s2/n2};
+  const df=n1+n2-2,sp=Math.sqrt(((n1-1)*s1*s1+(n2-1)*s2*s2)/df),J=Math.exp(S.lg(df/2)-.5*Math.log(df/2)-S.lg((df-1)/2)),g=J*(m1-m2)/sp;
+  return{y:g,v:1/n1+1/n2+g*g/(2*(n1+n2))}}
+ if(type==='generic'){const e=N('est'),l=N('lo'),h=N('hi');if(![e,l,h].every(Number.isFinite))return{err:'Missing data'};
+  if(!(l<=e&&e<=h&&l<h))return{err:'Needs lower ≤ estimate ≤ upper'};
+  if(isRatio(m)){if(l<=0)return{err:'Ratios must be above 0'};return{y:Math.log(e),v:((Math.log(h)-Math.log(l))/(2*S.Z))**2}}
+  return{y:e,v:((h-l)/(2*S.Z))**2}}
+ const r=N('r'),n=N('n');if(![r,n].every(Number.isFinite))return{err:'Missing data'};if(Math.abs(r)>=1||n<=3)return{err:'Needs |r| < 1 and N > 3'};
+ return{y:Math.atanh(r),v:1/(n-3)}}
+const label=s=>`${s.name||'Unnamed'}${s.year?' '+s.year:''}`;
+const robAll=s=>{const r=s.rob||[];if(r.includes('H'))return'H';if(r.includes('S'))return'S';if(r.length===5&&r.every(x=>x==='L'))return'L';return''};
+
+function analyse(){
+ const m=st.measure,rows=st.studies.map((s,i)=>({s,i,...effect(s,st.type,m)}));
+ const ok=rows.filter(r=>r.err==null);ok.forEach((r,j)=>{r.j=j;r.se=Math.sqrt(r.v)});
+ const y=ok.map(r=>r.y),v=ok.map(r=>r.v);
+ const R=S.pool(y,v,st.model,st.hk),F=st.model==='FE'?R:S.pool(y,v,'FE',false);
+ let sub=null;
+ if(st.useSub&&R){const g=new Map();ok.forEach(r=>{const k=String(r.s.sub||'').trim()||'(not set)';if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+  const groups=[...g].map(([name,items])=>({name,items,R:S.pool(items.map(r=>r.y),items.map(r=>r.v),st.model,st.hk)}));
+  if(groups.length>1){const w=groups.map(x=>1/x.R.se**2),mw=sum(w.map((x,i)=>x*groups[i].R.mu))/sum(w),Qb=sum(w.map((x,i)=>x*(groups[i].R.mu-mw)**2));sub={groups,Qb,df:groups.length-1,p:S.pchisq(Qb,groups.length-1)}}
+  else sub={groups,Qb:NaN,df:0,p:NaN}}
+ const eg=ok.length>=3?S.egger(y,v):null;
+ const loo=ok.length>=3?ok.map((r,j)=>({r,R:S.pool(y.filter((_,i)=>i!==j),v.filter((_,i)=>i!==j),st.model,st.hk)})):[];
+ return{m,rows,ok,R,F,sub,eg,loo}}
+
+/* ----- navigation ----- */
+function nav(){const c={question:st.pico.P&&st.pico.I&&st.pico.O?'Done':'Start here',search:sum(st.search.dbs.map(d=>+d.hits||0))+' hits',screen:st.records.filter(r=>!r.dup&&r.ta).length+' of '+st.records.filter(r=>!r.dup).length+' screened',extract:st.studies.length+' studies',analyse:MODELS[st.model].split(' (')[0],report:'PRISMA, GRADE, R'};
+ $('#stepnav').innerHTML=VIEWS.map(([k,t],i)=>`<a href="#${k}" ${ui.view===k?'aria-current="page"':''}><b>${i+1}. ${t}</b><small>${esc(c[k])}</small></a>`).join('')}
+function show(){const h=location.hash.slice(1);ui.view=VIEWS.some(v=>v[0]===h)?h:'analyse';
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ui.view));nav();R[ui.view]()}
+const sampleLine=()=>st.isSample?'<p class="sample">Sample review: BCG vaccine trials (Colditz et al., 1994), the dataset behind metafor\'s dat.bcg. Hit counts, screening records and risk-of-bias ratings are illustrative. Open <b>Project file</b> to start your own.</p>':'';
+const fld=(path,lab,opt={})=>{const v=path.split('.').reduce((a,k)=>a?.[k],st)??'';const id='f-'+path.replace(/\./g,'-');
+ return`<div class="fld"><label for="${id}">${lab}</label>${opt.area?`<textarea id="${id}" data-b="${path}" rows="${opt.rows||3}" placeholder="${esc(opt.ph||'')}">${esc(v)}</textarea>`:`<input type="text" id="${id}" data-b="${path}" value="${esc(v)}" placeholder="${esc(opt.ph||'')}">`}</div>`};
+const sel=(path,opts,lab)=>{const v=path.split('.').reduce((a,k)=>a?.[k],st);const id='f-'+path.replace(/\./g,'-');return`<div class="fld"><label for="${id}">${lab}</label><select id="${id}" data-b="${path}">${Object.entries(opts).map(([k,t])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`};
+
+/* ----- 1. question ----- */
+const R={};
+R.question=()=>{const E=st.framework==='PECO';
+ $('#v-question .wrap').innerHTML=`<h2>Frame the question</h2>${sampleLine()}<div class="grid"><div>
+ ${fld('title','Review title')}
+ ${sel('framework',{PICO:'PICO: intervention studies',PECO:'PECO: exposure studies'},'Framework')}
+ <div class="cols2">${fld('pico.P','P: Population',{area:1,ph:'Who? Condition, age, setting'})}${fld('pico.I',E?'E: Exposure':'I: Intervention',{area:1})}${fld('pico.C','C: Comparator',{area:1})}${fld('pico.O','O: Outcome',{area:1,ph:'Primary outcome and time point'})}${fld('pico.S','S: Study designs',{area:1})}${fld('pico.T','Setting, time and language limits',{area:1})}</div>
+ <div class="cols2">${fld('incl','Inclusion criteria',{area:1,rows:4})}${fld('excl','Exclusion criteria',{area:1,rows:4})}</div>
+ <h3>Review question</h3><p id="qSentence" style="font-size:20px;font-weight:500"></p>
+ <h3>Protocol draft</h3><p class="muted small">Built from every step. Edit it before you register on PROSPERO or OSF.</p><div class="row" style="margin-bottom:8px"><button type="button" class="sm" data-copy="#protocol">Copy protocol</button></div><pre id="protocol"></pre>
+ </div><aside class="note"><h4>Teaching note</h4><p>A good question fixes the review before you see any results. Write the protocol first, register it, and report any change later.</p><ul><li><b>P</b> must be specific enough to decide eligibility.</li><li><b>O</b> names one primary outcome and its time point.</li><li>Use <b>PECO</b> for exposures (smoking, air pollution) rather than interventions.</li></ul><p>Read: <a href="https://training.cochrane.org/handbook/current/chapter-03">Cochrane Handbook, chapter 3</a>; <a href="https://www.crd.york.ac.uk/prospero/">PROSPERO registry</a>.</p></aside></div>`;
+ updQ()};
+function updQ(){const p=st.pico,E=st.framework==='PECO';const q=$('#qSentence');if(q)q.textContent=p.P&&p.I&&p.O?`In ${p.P.toLowerCase()}, does ${E?'exposure to ':''}${p.I.toLowerCase()}${p.C?`, compared with ${p.C.toLowerCase()},`:''} change ${p.O.toLowerCase()}?`:'Fill in P, I and O to see the question.';const pr=$('#protocol');if(pr)pr.textContent=protocol()}
+function protocol(){const p=st.pico,s=st.search,E=st.framework==='PECO';const dbs=s.dbs.map(d=>d.name).filter(Boolean).join(', ')||'[databases]';
+ return`TITLE\n${st.title||'[title]'}\n\nREVIEW QUESTION\n${$('#qSentence')?.textContent||''}\n\nELIGIBILITY (${st.framework})\nPopulation: ${p.P}\n${E?'Exposure':'Intervention'}: ${p.I}\nComparator: ${p.C}\nOutcome: ${p.O}\nStudy designs: ${p.S}\nLimits: ${p.T}\nInclusion: ${st.incl}\nExclusion: ${st.excl}\n\nINFORMATION SOURCES\n${dbs}${s.date?`, searched on ${s.date}`:''}; trial registers; reference lists of included studies.\n\nSEARCH STRATEGY (${s.syntax==='pubmed'?'PubMed':s.syntax==='ovid'?'Ovid':'generic'} syntax)\n${searchString()||'[search string]'}\n\nSTUDY SELECTION\nTwo reviewers will independently screen titles and abstracts, then full texts, resolving disagreement by discussion or a third reviewer. Reasons for full-text exclusion will be recorded and reported in a PRISMA 2020 flow diagram.\n\nDATA EXTRACTION\nTwo reviewers will extract ${TYPES[st.type].toLowerCase()} for the outcome "${st.outcome||p.O}" using a piloted form.\n\nRISK OF BIAS\n${st.grade.design==='rct'?'Cochrane RoB 2 (five domains), judged per outcome.':'ROBINS-I (seven domains), judged per outcome.'}\n\nSYNTHESIS\nThe ${MNAME[st.measure].toLowerCase()} will be pooled with a ${MODELS[st.model].toLowerCase()} model${st.model!=='FE'&&st.hk?' with the Hartung-Knapp-Sidik-Jonkman adjustment':''}. Heterogeneity will be described with tau², I², Cochran's Q and a 95% prediction interval.${st.useSub?` Subgroup analysis by ${st.subName.toLowerCase()} will test differences between subgroups.`:''} Sensitivity analysis will omit one study at a time. If 10 or more studies are included, small-study effects will be examined with a funnel plot and Egger's test.\n\nCERTAINTY OF EVIDENCE\nGRADE, presented in a summary-of-findings table.`}
+
+/* ----- 2. search ----- */
+function term(t,syn){t=t.trim();if(!t)return'';const mesh=/^mesh:\s*/i.test(t);if(mesh)t=t.replace(/^mesh:\s*/i,'').replace(/"/g,'');
+ if(!mesh&&(/\[[a-z :]+\]$/i.test(t)||/\.(ti|ab|tw|sh|mp|ti,ab)\.$/i.test(t)||/\/$/.test(t)))return t;
+ const q=/\s/.test(t)&&!/^".*"$/.test(t)?`"${t}"`:t;
+ if(syn==='pubmed')return mesh?`"${t}"[Mesh]`:`${q}[tiab]`;if(syn==='ovid')return mesh?`exp ${t}/`:`${q}.ti,ab.`;return q}
+function searchString(){const s=st.search,bl=['P','I','C','O'].map(k=>(s.blocks[k]||'').split('\n').map(t=>term(t,s.syntax)).filter(Boolean)).filter(a=>a.length).map(a=>`(${a.join(' OR ')})`);
+ if(!bl.length)return'';let q=bl.join(' AND ');
+ if(s.rct&&s.syntax==='pubmed')q=`(${q}) AND ((randomized controlled trial[pt] OR controlled clinical trial[pt] OR randomized[tiab] OR placebo[tiab] OR drug therapy[sh] OR randomly[tiab] OR trial[tiab] OR groups[tiab]) NOT (animals[mh] NOT humans[mh]))`;return q}
+R.search=()=>{const s=st.search;
+ $('#v-search .wrap').innerHTML=`<h2>Build the search</h2>${sampleLine()}<div class="grid"><div>
+ <p class="muted">One concept per box, one term per line. Terms are joined with OR inside a concept and AND across concepts. Start a line with <b>MeSH:</b> for a subject heading; use * for truncation (vaccin*). Leave a box empty to skip that concept.</p>
+ <div class="cols2">${['P','I','C','O'].map(k=>fld('search.blocks.'+k,`${k}: ${k==='I'&&st.framework==='PECO'?'E':''}${{P:'population',I:st.framework==='PECO'?'xposure':'intervention',C:'comparator',O:'outcome'}[k]} terms`.replace('E: Exposure','E').replace(': Exposure',''),{area:1,rows:5})).join('')}</div>
+ <div class="cols2">${sel('search.syntax',{pubmed:'PubMed',ovid:'Ovid (MEDLINE, Embase)',generic:'Generic (no field tags)'},'Syntax')}<div class="fld"><label><input type="checkbox" data-b="search.rct" ${s.rct?'checked':''}> Add the Cochrane RCT filter <small>(PubMed, sensitivity-maximising)</small></label></div></div>
+ <h3>Search string</h3><div class="row" style="margin-bottom:8px"><button type="button" class="sm" data-copy="#sstr">Copy</button><a id="pmLink" href="#" target="_blank" rel="noopener">Run in PubMed</a></div><pre id="sstr"></pre>
+ <h3>Sources and hits</h3><div class="scroll"><table><thead><tr><th>Database or source</th><th class="n">Records found</th><th></th></tr></thead><tbody id="dbt"></tbody></table></div>
+ <div class="row" style="margin-top:10px"><button type="button" class="sm" id="addDb">Add database</button></div>
+ <div class="cols2" style="margin-top:14px"><div class="fld"><label for="f-regs">Records from trial registers</label><input type="number" min="0" id="f-regs" data-b="prisma.regs" value="${esc(st.prisma.regs)}"></div>${fld('search.date','Date searched',{ph:'YYYY-MM-DD'})}</div>
+ </div><aside class="note"><h4>Teaching note</h4><p>Searches aim for <b>sensitivity</b>: missing a study costs more than screening extra records. Combine free-text words with subject headings, and search at least two databases plus a trial register.</p><p>Comparator terms are rarely searched; they narrow the search too much. Ask a librarian to peer-review the strategy (PRESS checklist).</p><p>Read: <a href="https://training.cochrane.org/handbook/current/chapter-04">Cochrane Handbook, chapter 4</a>.</p></aside></div>`;
+ dbRows();updS()};
+function dbRows(){$('#dbt').innerHTML=st.search.dbs.map((d,i)=>`<tr><td><input type="text" aria-label="Database name" data-b="search.dbs.${i}.name" value="${esc(d.name)}"></td><td class="n"><input type="number" min="0" aria-label="Hits" data-b="search.dbs.${i}.hits" value="${esc(d.hits)}" style="max-width:130px"></td><td><button type="button" class="sm" data-deldb="${i}" aria-label="Remove">Remove</button></td></tr>`).join('')}
+function updS(){const q=searchString(),e=$('#sstr');if(e)e.textContent=q||'Add terms to see the search string.';const a=$('#pmLink');if(a){a.href='https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q);a.style.display=st.search.syntax==='pubmed'&&q?'':'none'}}
+
+/* ----- 3. screen ----- */
+function parseRecords(txt){const L=txt.replace(/\r/g,'').split('\n');
+ if(!L.some(l=>/^[A-Z][A-Z0-9]{1,3}\s*- /.test(l)))return L.map(l=>l.trim()).filter(Boolean).map(t=>({title:t,abstract:'',authors:'',year:'',doi:''}));
+ const out=[];let c=null,last=null;const nw=()=>({title:'',abstract:'',authors:[],year:'',doi:''}),push=()=>{if(c&&(c.title||c.abstract))out.push({...c,authors:c.authors.slice(0,3).join('; ')+(c.authors.length>3?' et al.':'')});c=null};
+ for(const l of L){const m=l.match(/^([A-Z][A-Z0-9]{1,3})\s*- ?(.*)$/);
+  if(m){const[,tg,val0]=m,val=val0.trim();if(tg==='TY'||tg==='PMID'){push();c=nw()}if(tg==='ER'){push();last=null;continue}if(!c)c=nw();last=null;
+   if(tg==='TI'||tg==='T1'){c.title+=(c.title?' ':'')+val;last='title'}else if(tg==='AB'||tg==='N2'){c.abstract+=(c.abstract?' ':'')+val;last='abstract'}
+   else if(tg==='AU'||tg==='A1')c.authors.push(val);else if(['PY','Y1','DP','DA'].includes(tg)){const y=val.match(/\d{4}/);if(y&&!c.year)c.year=y[0]}
+   else if(tg==='DO'||((tg==='LID'||tg==='AID')&&/\[doi\]/.test(val))){if(!c.doi)c.doi=val.replace(/\s*\[doi\]/,'')}}
+  else if(/^\s{2,}\S/.test(l)&&c&&last)c[last]+=' '+l.trim()}
+ push();return out}
+const key=r=>r.doi?'doi:'+r.doi.toLowerCase():'t:'+String(r.title).toLowerCase().replace(/[^a-z0-9]/g,'');
+function importRecs(txt){const got=parseRecords(txt),seen=new Set(st.records.filter(r=>!r.dup).map(key));let n=0,d=0;
+ for(const g of got){const dup=seen.has(key(g));seen.add(key(g));st.records.push({id:st.nextId++,...g,ta:'',ft:'',reason:'',dup});n++;if(dup)d++}save();return`Imported ${n} records; ${d} flagged as duplicates.`}
+function hl(t){const words=['P','I','O'].flatMap(k=>(st.search.blocks[k]||'').split('\n')).map(w=>w.replace(/^mesh:\s*/i,'').replace(/["*]|\[.*?\]/g,'').trim()).filter(w=>w.length>=3);
+ let h=esc(t);if(!words.length)return h;const re=new RegExp('\\b('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');return h.replace(re,'<mark>$1</mark>')}
+R.screen=()=>{
+ $('#v-screen .wrap').innerHTML=`<h2>Screen the records</h2>${sampleLine()}<div class="grid"><div>
+ <div class="row" role="tablist" style="margin-bottom:10px"><button type="button" class="${ui.stage==='ta'?'pri':''}" data-stage="ta">Title and abstract</button><button type="button" class="${ui.stage==='ft'?'pri':''}" data-stage="ft">Full text</button>
+ <select id="scrFilter" aria-label="Show" style="width:auto">${[['all','All records'],['todo','Undecided'],['inc','Included'],['may','Maybe'],['exc','Excluded']].map(([k,t])=>`<option value="${k}" ${ui.filter===k?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div id="scrProg"></div><div class="scr"><div class="rlist" id="rlist"></div><div id="rcard"></div></div>
+ <details style="margin-top:16px"><summary>Import records</summary><p class="muted small">Paste RIS (EndNote, Zotero, Embase), PubMed format (.nbib), or one title per line. Duplicates are flagged by DOI or title.</p><textarea id="impText" rows="5" aria-label="Records to import"></textarea><div class="row" style="margin-top:8px"><button type="button" class="pri" id="impGo">Import</button><input type="file" id="impFile" accept=".ris,.nbib,.txt"><button type="button" id="impClear" class="sm">Remove all records</button></div><p id="impMsg" class="small muted" role="status"></p></details>
+ </div><aside class="note"><h4>Teaching note</h4><p>Keyboard: <b>I</b> include, <b>M</b> maybe, <b>E</b> exclude, <b>J</b>/<b>K</b> next and previous.</p><p>At title and abstract, include when in doubt. At full text, record one reason for each exclusion; PRISMA reports them.</p><p>Two independent screeners are the standard. To practise agreement, screen a copy each and compare with Cohen's kappa.</p><p>Read: <a href="https://training.cochrane.org/handbook/current/chapter-04#section-4-6">Cochrane Handbook, section 4.6</a>.</p></aside></div>`;
+ drawScreen()};
+function pool4stage(){return st.records.filter(r=>!r.dup&&(ui.stage==='ta'||r.ta==='inc'||r.ta==='may'))}
+function drawScreen(){const all=pool4stage(),fk=ui.stage==='ta'?'ta':'ft';
+ const list=ui.stage==='ta'?st.records:all;const vis=list.filter(r=>ui.filter==='all'?true:ui.filter==='todo'?!r.dup&&!r[fk]:r[fk]===ui.filter);
+ const done=all.filter(r=>r[fk]).length;
+ $('#scrProg').innerHTML=`<div class="prog" aria-hidden="true"><i style="width:${all.length?100*done/all.length:0}%"></i></div><p class="small muted">${done} of ${all.length} ${ui.stage==='ta'?'records':'full-text reports'} decided · ${all.filter(r=>r[fk]==='inc').length} included${ui.stage==='ta'?` · ${st.records.filter(r=>r.dup).length} duplicates set aside`:''}</p>`;
+ if(!vis.some(r=>r.id===ui.cur))ui.cur=(vis.find(r=>!r.dup&&!r[fk])||vis[0])?.id??null;
+ const tagOf=r=>r.dup?'<span class="tag t-dup">Duplicate</span>':r[fk]==='inc'?'<span class="tag t-inc">Include</span>':r[fk]==='exc'?'<span class="tag t-exc">Exclude</span>':r[fk]==='may'?'<span class="tag t-may">Maybe</span>':'';
+ $('#rlist').innerHTML=vis.length?vis.map(r=>`<button type="button" data-rec="${r.id}" aria-current="${r.id===ui.cur}">${tagOf(r)} ${esc(r.title.slice(0,90))}</button>`).join(''):'<p class="muted small" style="padding:12px">No records here. Import records below.</p>';
+ const r=st.records.find(x=>x.id===ui.cur);
+ if(!r){$('#rcard').innerHTML='';return}
+ const doiL=r.doi?`<a href="https://doi.org/${encodeURI(r.doi)}" target="_blank" rel="noopener">doi:${esc(r.doi)}</a>`:'';
+ $('#rcard').innerHTML=`<div class="rcard"><h3>${hl(r.title)}</h3><p class="small muted">${esc(r.authors)} ${esc(r.year)} ${doiL}</p><p>${hl(r.abstract)||'<span class="muted">No abstract.</span>'}</p>
+ ${r.dup?'<p><span class="tag t-dup">Duplicate</span> This record matches an earlier one and is not screened. <button type="button" class="sm" data-undup="'+r.id+'">Not a duplicate</button></p>':ui.stage==='ta'?
+ `<div class="row"><button type="button" class="${r.ta==='inc'?'pri':''}" data-dec="inc">Include (I)</button><button type="button" class="${r.ta==='may'?'pri':''}" data-dec="may">Maybe (M)</button><button type="button" class="${r.ta==='exc'?'pri':''}" data-dec="exc">Exclude (E)</button></div>`:
+ `<div class="row"><button type="button" class="${r.ft==='inc'?'pri':''}" data-dec="inc">Include (I)</button><select id="ftReason" aria-label="Reason for exclusion" style="width:auto"><option value="">Reason for exclusion…</option>${REASONS.map(x=>`<option ${r.reason===x?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="${r.ft==='exc'?'pri':''}" data-dec="exc">Exclude (E)</button></div>${r.sid?'<p class="small muted">Linked to a study on the Extract step.</p>':''}`}
+ </div>${ui.stage==='ft'?`<div class="row" style="margin-top:12px"><button type="button" class="pri" id="toExtract">Send included reports to Extract</button><span class="small muted" id="toxMsg"></span></div>`:''}`}
+function decide(d){const r=st.records.find(x=>x.id===ui.cur);if(!r||r.dup)return;const fk=ui.stage==='ta'?'ta':'ft';
+ if(fk==='ft'&&d==='exc'){const rs=$('#ftReason')?.value;if(!rs){$('#ftReason').focus();return}r.reason=rs}if(fk==='ft'&&d!=='exc')r.reason='';
+ r[fk]=r[fk]===d?'':d;save();step(1)}
+function step(dir){const fk=ui.stage==='ta'?'ta':'ft',list=(ui.stage==='ta'?st.records:pool4stage()).filter(r=>ui.filter==='all'?true:ui.filter==='todo'?!r.dup&&!r[fk]:r[fk]===ui.filter);const i=list.findIndex(r=>r.id===ui.cur);if(i>=0&&list[i+dir])ui.cur=list[i+dir].id;drawScreen();nav()}
+
+/* ----- 4. extract ----- */
+R.extract=()=>{const F=FIELDS[st.type];
+ $('#v-extract .wrap').innerHTML=`<h2>Extract the data</h2>${sampleLine()}<div class="grid"><div>
+ <div class="cols2">${sel('type',TYPES,'Data type')}${fld('outcome','Outcome')}${fld('gI','Group I (intervention) label')}${fld('gC','Group C (comparator) label')}${fld('subName','Subgroup variable name')}</div>
+ <div class="scroll"><table class="stack" id="xt"><thead><tr><th>Study</th><th>Year</th><th>${esc(st.subName||'Subgroup')}</th>${F.map(([,t])=>`<th class="n">${t}</th>`).join('')}<th class="n">${esc(st.measure)} (95% CI)</th><th></th></tr></thead><tbody>${st.studies.map((s,i)=>`<tr><td><input type="text" aria-label="Study" data-s="${i}" data-f="name" value="${esc(s.name)}" style="min-width:130px"></td><td><input type="number" aria-label="Year" data-s="${i}" data-f="year" value="${esc(s.year)}" style="width:80px"></td><td><input type="text" aria-label="Subgroup" data-s="${i}" data-f="sub" value="${esc(s.sub)}" style="min-width:90px"></td>${F.map(([k])=>`<td class="n"><input type="number" step="any" aria-label="${k}" data-s="${i}" data-f="${k}" value="${esc(s[k])}" style="width:92px"></td>`).join('')}<td class="n" id="eff-${i}"></td><td><button type="button" class="sm" data-delst="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+ ${st.studies.length?'':'<p class="muted">No studies yet. Add one, paste rows, or send included reports from the Screen step.</p>'}
+ <div class="row" style="margin-top:10px"><button type="button" id="addSt">Add study</button></div>
+ <details><summary>Paste rows from a spreadsheet</summary><p class="small muted">One study per line, tab- or comma-separated, in this order: study, year, subgroup, ${F.map(x=>x[1]).join(', ')}.</p><textarea id="pasteSt" rows="4" aria-label="Rows"></textarea><div class="row"><button type="button" id="pasteGo">Add rows</button><span id="pasteMsg" class="small muted"></span></div></details>
+ <h3>Risk of bias (RoB 2)</h3><p class="muted small">Click a circle to cycle: low (+), some concerns (−), high (×), not judged. The overall judgement follows the RoB 2 rule: high if any domain is high, some concerns if any domain has concerns.</p>
+ <div class="scroll"><table id="robt"><thead><tr><th>Study</th>${ROBD.map((d,i)=>`<th title="${d}">D${i+1}</th>`).join('')}<th>Overall</th></tr></thead><tbody></tbody></table></div>
+ <p class="small muted">${ROBD.map((d,i)=>`D${i+1} ${d}`).join(' · ')}</p>
+ </div><aside class="note"><h4>Teaching note</h4><p>Extract in duplicate with a piloted form. Pick the data type that matches what studies report:</p><ul><li><b>Events and totals</b> give risk ratios, odds ratios and risk differences.</li><li><b>Means and SDs</b> give mean differences, or standardised ones when scales differ.</li><li><b>Estimate with CI</b> covers adjusted or time-to-event results, such as hazard ratios.</li></ul><p>A zero cell gets 0.5 added to every cell of that study; studies with no events in either group are left out of ratio measures.</p><p>Read: <a href="https://training.cochrane.org/handbook/current/chapter-08">RoB 2, chapter 8</a>.</p></aside></div>`;
+ st.studies.forEach((_,i)=>effCell(i));robRows()};
+function effCell(i){const c=$('#eff-'+i);if(!c)return;const e=effect(st.studies[i],st.type,st.measure);c.innerHTML=e.err?`<span class="err">${esc(e.err)}</span>`:`${f(bt(st.measure,e.y))} (${ci(st.measure,e.y-S.Z*Math.sqrt(e.v),e.y+S.Z*Math.sqrt(e.v))})${e.cc?' <span class="small muted" title="0.5 added to each cell">cc</span>':''}`}
+function robRows(){const sym={L:'+',S:'−',H:'×','':'?'};$('#robt tbody').innerHTML=st.studies.map((s,i)=>{const r=s.rob||[];const o=robAll(s);return`<tr><td>${esc(label(s))}</td>${ROBD.map((d,k)=>`<td><button type="button" class="rob ${r[k]||'N'}" data-rob="${i}-${k}" aria-label="${esc(label(s))}, ${d}: ${({L:'low',S:'some concerns',H:'high'})[r[k]]||'not judged'}">${sym[r[k]||'']}</button></td>`).join('')}<td><span class="rob ${o||'N'}" style="display:inline-grid;place-items:center">${sym[o]}</span></td></tr>`}).join('')}
+
+/* ----- 5. analyse ----- */
+let A=null;
+R.analyse=()=>{if(!MEAS[st.type].includes(st.measure))st.measure=MEAS[st.type][0];
+ const mo={};MEAS[st.type].forEach(m=>mo[m]=MNAME[m]);
+ $('#v-analyse .wrap').innerHTML=`<h2 id="aTitle"></h2>${sampleLine()}
+ <div class="cols2">${sel('measure',mo,'Effect measure')}${sel('model',MODELS,'Model')}<div class="fld"><label>Options</label><label class="small"><input type="checkbox" data-b="hk" ${st.hk?'checked':''}> Hartung-Knapp adjustment</label><label class="small"><input type="checkbox" data-b="useSub" ${st.useSub?'checked':''}> Subgroups by ${esc(st.subName)}</label></div>${sel('lowerBetter',{true:'Lower values favour '+st.gI,false:'Higher values favour '+st.gI},'Direction')}</div>
+ <div id="aOut"></div>`;
+ drawA()};
+function drawA(){A=analyse();const m=st.measure,Rr=A.R,o=$('#aOut');
+ if(!Rr){$('#aTitle').textContent='Add studies to run the meta-analysis';o.innerHTML='<p class="muted">The Extract step has no usable rows yet.</p>';return}
+ const nv=nullV(m),est=bt(m,Rr.mu),dirTxt=isRatio(m)||m==='COR'?'':'';
+ $('#aTitle').textContent=`${st.outcome||'Pooled effect'}: ${MNAME[m].split(' (')[0].toLowerCase()} ${f(est)} (95% CI ${ci(m,Rr.lo,Rr.hi)})`;
+ const skipped=A.rows.filter(r=>r.err);
+ o.innerHTML=`<div class="result"><div class="big"><small>${m}, ${MODELS[st.model]}${Rr.hk?', Hartung-Knapp':''}</small><b>${f(est)}</b><small>95% CI ${ci(m,Rr.lo,Rr.hi)} · p ${fp(Rr.p)} · ${Rr.k} studies</small></div>
+ <div><small>Tau² (between-study variance)</small><span class="v">${st.model==='FE'?'0 (assumed)':f(Rr.t2,4)}</span></div><div><small>I²</small><span class="v">${f(Rr.I2,1)}%</span></div><div><small>Q (df ${Rr.dfQ})</small><span class="v">${f(Rr.Q,1)}</span><small>p ${fp(Rr.pQ)}</small></div><div><small>95% prediction interval</small><span class="v">${Rr.pi?ci(m,Rr.pi[0],Rr.pi[1]):'–'}</span></div></div>
+ ${skipped.length?`<p class="err">Left out: ${skipped.map(r=>esc(label(r.s))+' ('+esc(r.err)+')').join('; ')}.</p>`:''}
+ <div class="fig" id="ffig"><svg id="forest" role="img" aria-label="Forest plot"></svg></div>
+ <h3>What this says</h3><p id="interp" style="max-width:70ch"></p>
+ ${A.sub?`<h3>Subgroups by ${esc(st.subName)}</h3><div class="scroll"><table><thead><tr><th>Subgroup</th><th class="n">k</th><th class="n">${m} (95% CI)</th><th class="n">I²</th><th class="n">Tau²</th></tr></thead><tbody>${A.sub.groups.map(g=>`<tr><td>${esc(g.name)}</td><td class="n">${g.R.k}</td><td class="n">${f(bt(m,g.R.mu))} (${ci(m,g.R.lo,g.R.hi)})</td><td class="n">${f(g.R.I2,1)}%</td><td class="n">${f(g.R.t2,4)}</td></tr>`).join('')}</tbody></table></div><p>Test for subgroup differences: Q = ${f(A.sub.Qb)}, df = ${A.sub.df}, p ${fp(A.sub.p)}. Subgroup comparisons are observational, even within randomised trials.</p>`:''}
+ <div class="cols2" style="margin-top:10px;align-items:start"><div><h3>Funnel plot</h3><div class="fig" style="min-height:320px"><svg id="funnel" role="img" aria-label="Funnel plot"></svg></div><p class="small">${A.eg?`Egger's regression test: intercept ${f(A.eg.b0)} (SE ${f(A.eg.seb)}), t = ${f(A.eg.t)}, df = ${A.eg.df}, p ${fp(A.eg.p)}.`:'Egger’s test needs at least 3 studies.'} ${Rr.k<10?'With fewer than 10 studies, funnel plots and tests have little power.':''}</p></div>
+ <div><h3>Leave one out</h3>${A.loo.length?`<div class="scroll"><table><thead><tr><th>Omitting</th><th class="n">${m} (95% CI)</th><th class="n">I²</th></tr></thead><tbody>${A.loo.map(x=>`<tr><td>${esc(label(x.r.s))}</td><td class="n">${f(bt(m,x.R.mu))} (${ci(m,x.R.lo,x.R.hi)})</td><td class="n">${f(x.R.I2,1)}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Needs at least 3 studies.</p>'}</div></div>
+ <details><summary>Show the working</summary><p class="small muted">y is the effect on the analysis scale (${isRatio(m)?'log '+m:m==='COR'?'Fisher z':m}), v its variance. Fixed-effect weights are 1/v; random-effects weights are 1/(v + tau²).</p><div class="scroll"><table><thead><tr><th>Study</th><th class="n">y</th><th class="n">v</th><th class="n">SE</th><th class="n">Weight, fixed</th><th class="n">Weight, model</th></tr></thead><tbody>${A.ok.map(r=>`<tr><td>${esc(label(r.s))}</td><td class="n">${f(r.y,4)}</td><td class="n">${f(r.v,5)}</td><td class="n">${f(r.se,4)}</td><td class="n">${f(A.F.w[r.j],1)}%</td><td class="n">${f(Rr.w[r.j],1)}%</td></tr>`).join('')}</tbody></table></div>
+ <p class="small">Pooled y = ${f(Rr.mu,4)}, SE = ${f(Rr.se,4)}${Rr.hk?` (Hartung-Knapp, t with ${Rr.df} df)`:''}; H² = ${f(Rr.H2,2)}${st.model==='REML'?`; REML converged in ${Rr.it} iterations`:''}. The prediction interval uses t with k − 2 df.</p></details>`;
+ $('#interp').textContent=interp();drawPlots()}
+function interp(){const m=st.measure,Rr=A.R,e=bt(m,Rr.mu),nv=nullV(m),gi=st.gI||'the intervention',gc=st.gC||'control';let s='';
+ const lowFav=String(st.lowerBetter)==='true';
+ if(isRatio(m)){const pct=Math.abs(1-e)*100;s=`On average, ${MNAME[m].toLowerCase()} ${f(e)} means the ${m==='OR'?'odds':m==='HR'?'hazard':'risk'} of ${(st.outcome||'the outcome').toLowerCase()} was about ${f(pct,0)}% ${e<1?'lower':'higher'} with ${gi} than with ${gc}. `}
+ else if(m==='COR')s=`The average correlation is r = ${f(e)}. `;else s=`On average, ${gi} differed from ${gc} by ${f(e)}${m==='SMD'?' standard deviations':''}. `;
+ const crosses=bt(m,Rr.lo)<nv&&bt(m,Rr.hi)>nv;s+=crosses?`The confidence interval includes ${nv}, so the data are compatible with no average effect. `:`The confidence interval excludes ${nv}${(e<nv)===lowFav?`, favouring ${gi}`:`, favouring ${gc}`}. `;
+ if(st.model!=='FE'&&Rr.k>1){s+=`I² is ${f(Rr.I2,0)}%: ${Rr.I2<40?'heterogeneity might not be important':Rr.I2<60?'moderate heterogeneity':Rr.I2<75?'substantial heterogeneity':'considerable heterogeneity'} (Cochrane bands overlap; read I² with tau² and the forest plot). `;
+  if(Rr.pi)s+=`The prediction interval, ${ci(m,Rr.pi[0],Rr.pi[1])}, is where the effect in a new, similar setting would be expected to fall${bt(m,Rr.pi[0])<nv&&bt(m,Rr.pi[1])>nv?', and it includes no effect':''}.`}
+ else if(st.model==='FE')s+='The fixed-effect model assumes one true effect shared by every study, so the interval reflects within-study error only.';
+ return s}
+function ticks(m,d0,d1){const nice=(a,b,n)=>{const sp=(b-a)/n,mg=10**Math.floor(Math.log10(sp)),e=sp/mg,st=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mg,t=[];for(let v=Math.ceil(a/st)*st;v<=b+st*1e-9;v+=st)t.push(+v.toPrecision(10));return t};
+ if(isRatio(m)){let c=[.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000].filter(v=>Math.log(v)>=d0-1e-9&&Math.log(v)<=d1+1e-9);if(c.length>7)c=c.filter(v=>/^(1|0\.0*1|10*)$/.test(String(v)));if(c.length<3)c=nice(Math.exp(d0),Math.exp(d1),4).filter(v=>v>0);return c.map(v=>({y:Math.log(v),l:String(v)}))}
+ if(m==='COR')return nice(Math.tanh(d0),Math.tanh(d1),5).filter(v=>Math.abs(v)<1).map(v=>({y:Math.atanh(v),l:String(v)}));
+ return nice(d0,d1,5).map(v=>({y:v,l:String(v)}))}
+const T=(x,y,s,o='')=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${o}>${esc(s)}</text>`;
+function drawForest(){const svg=$('#forest');if(!svg||!A||!A.R)return;const W=svg.clientWidth;if(!W)return;const m=st.measure,nar=W<600,Rr=A.R;
+ const rows=[];const sr=r=>({t:'s',r,w:Rr.w[r.j]});
+ if(A.sub){for(const g of A.sub.groups){rows.push({t:'g',l:g.name});g.items.forEach(r=>rows.push(sr(r)));rows.push({t:'p',l:'Subtotal',R:g.R,sub:1})}}else A.ok.forEach(r=>rows.push(sr(r)));
+ rows.push({t:'p',l:nar?'Overall':`Overall (${MODELS[st.model].split(' (')[0].toLowerCase()})`,R:Rr});if(Rr.pi)rows.push({t:'pi'});
+ const rh=nar?24:22,top=34,H=top+rows.length*rh+62;svg.parentElement.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const lw=nar?Math.min(104,W*.27):Math.min(240,W*.26),rw=nar?Math.min(112,W*.3):230,x0=lw+6,x1=W-rw-10;
+ let vals=[0];A.ok.forEach(r=>vals.push(r.y-S.Z*r.se,r.y+S.Z*r.se));vals.push(Rr.lo,Rr.hi);if(Rr.pi)vals.push(...Rr.pi);if(isRatio(m))vals[0]=0;
+ let d0=Math.min(...vals),d1=Math.max(...vals);const pad=(d1-d0)*.04||.1;d0-=pad;d1+=pad;
+ const X=y=>x0+(Math.min(d1,Math.max(d0,y))-d0)/(d1-d0)*(x1-x0),fs=nar?12:13;
+ const mw=Math.max(...Rr.w);let g=`<g font-size="${fs}" fill="currentColor">`;
+ g+=T(0,18,'Study','font-weight="700"')+T(x1+8,18,nar?`${m} (95% CI)`:`${m} (95% CI)`,'font-weight="700"')+(nar?'':T(W-2,18,'Weight','font-weight="700" text-anchor="end"'));
+ const yb=top+rows.length*rh;
+ g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${top-6}" y2="${yb}" stroke="currentColor" stroke-width="1"/>`;
+ if(st.model!=='FE'||1)g+=`<line x1="${X(Rr.mu)}" x2="${X(Rr.mu)}" y1="${top-6}" y2="${yb}" stroke="#00a86b" stroke-dasharray="3 3"/>`;
+ const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s,mx=Math.floor(lw/(fs*.55));
+ rows.forEach((w,i)=>{const yc=top+i*rh+rh/2,ty=yc+fs*.35;
+  if(w.t==='g')g+=T(0,ty,cut(w.l,mx),'font-weight="700"');
+  if(w.t==='s'){const r=w.r,lo=r.y-S.Z*r.se,hi=r.y+S.Z*r.se,sz=3+9*Math.sqrt(w.w/mw);g+=T(0,ty,cut(label(r.s),mx));
+   g+=`<line x1="${X(lo)}" x2="${X(hi)}" y1="${yc}" y2="${yc}" stroke="currentColor" stroke-width="1.4"/><rect x="${X(r.y)-sz/2}" y="${yc-sz/2}" width="${sz}" height="${sz}" fill="currentColor"/>`;
+   if(lo<d0||hi>d1){}g+=T(x1+8,ty,`${f(bt(m,r.y))} (${f(bt(m,lo))}, ${f(bt(m,hi))})`)+(nar?'':T(W-2,ty,f(w.w,1)+'%','text-anchor="end"'))}
+  if(w.t==='p'){const P=w.R;g+=T(0,ty,w.l,'font-weight="700"')+`<polygon points="${X(P.lo)},${yc} ${X(P.mu)},${yc-7} ${X(P.hi)},${yc} ${X(P.mu)},${yc+7}" fill="${w.sub?'none':'#00a86b'}" stroke="${w.sub?'#00a86b':'currentColor'}" stroke-width="1.4"/>`+T(x1+8,ty,`${f(bt(m,P.mu))} (${f(bt(m,P.lo))}, ${f(bt(m,P.hi))})`,'font-weight="700"')+(nar||w.sub?'':T(W-2,ty,'100%','text-anchor="end" font-weight="700"'))}
+  if(w.t==='pi'){g+=T(0,ty,nar?'Prediction':'Prediction interval')+`<line x1="${X(Rr.pi[0])}" x2="${X(Rr.pi[1])}" y1="${yc}" y2="${yc}" stroke="currentColor" stroke-width="5" opacity=".35"/>`+T(x1+8,ty,`(${f(bt(m,Rr.pi[0]))}, ${f(bt(m,Rr.pi[1]))})`)}});
+ g+=`<line x1="${x0}" x2="${x1}" y1="${yb+4}" y2="${yb+4}" stroke="currentColor"/>`;
+ let tk=ticks(m,d0,d1);if(nar&&tk.length>4){const k2=tk.filter(t=>t.y===0||/^(0\.0*1|10*)$/.test(t.l));tk=k2.length>=2?k2:tk.filter((_,i)=>i%2===0)}
+ tk.forEach(t=>{g+=`<line x1="${X(t.y)}" x2="${X(t.y)}" y1="${yb+4}" y2="${yb+9}" stroke="currentColor"/>`+T(X(t.y),yb+23,t.l,'text-anchor="middle"')});
+ const lf=String(st.lowerBetter)==='true',gl=nar?'':' ';g+=T(X(0)-6,yb+44,`← Favours ${lf?st.gI:st.gC}`,'text-anchor="end" fill="currentColor" opacity=".8"')+T(X(0)+6,yb+44,`Favours ${lf?st.gC:st.gI} →`,'opacity=".8"');
+ svg.innerHTML=g+'</g>'}
+function drawFunnel(){const svg=$('#funnel');if(!svg||!A||!A.R)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m=st.measure,Rr=A.R,mu=Rr.mu;
+ const smax=Math.max(...A.ok.map(r=>r.se))*1.08||1,l=46,r=12,t=12,b=40;
+ let d0=Math.min(mu-S.Z*smax,...A.ok.map(r=>r.y)),d1=Math.max(mu+S.Z*smax,...A.ok.map(r=>r.y));const pad=(d1-d0)*.04;d0-=pad;d1+=pad;
+ const X=v=>l+(v-d0)/(d1-d0)*(W-l-r),Y=s=>t+s/smax*(H-t-b);
+ let g=`<g font-size="12" fill="currentColor"><polygon points="${X(mu)},${Y(0)} ${X(mu-S.Z*smax)},${Y(smax)} ${X(mu+S.Z*smax)},${Y(smax)}" fill="#ffd6e0" opacity=".55"/>`;
+ g+=`<line x1="${X(mu)}" x2="${X(mu)}" y1="${Y(0)}" y2="${Y(smax)}" stroke="#00a86b" stroke-width="1.5"/>`;
+ g+=`<line x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}" stroke="currentColor"/><line x1="${l}" x2="${l}" y1="${t}" y2="${H-b}" stroke="currentColor"/>`;
+ ticks(m,d0,d1).forEach(k=>{g+=T(X(k.y),H-b+16,k.l,'text-anchor="middle"')});
+ const ys=ticks('MD',0,smax/1.08).map(t=>t.y).filter(v=>v>=0);ys.forEach(s=>{g+=`<line x1="${l-4}" x2="${l}" y1="${Y(s)}" y2="${Y(s)}" stroke="currentColor"/>`+T(l-6,Y(s)+4,String(s),'text-anchor="end"')});
+ g+=T(l+(W-l-r)/2,H-6,isRatio(m)?m+' (log scale)':m,'text-anchor="middle"')+T(12,t+(H-t-b)/2,'Standard error',`transform="rotate(-90 12 ${t+(H-t-b)/2})" text-anchor="middle"`);
+ A.ok.forEach(r0=>{g+=`<circle cx="${X(r0.y)}" cy="${Y(r0.se)}" r="5" fill="currentColor" opacity=".8"><title>${esc(label(r0.s))}</title></circle>`});svg.innerHTML=g+'</g>'}
+function drawPlots(){drawForest();drawFunnel()}
+const ro=new ResizeObserver(()=>{if(ui.view==='analyse')drawPlots()});
+
+/* ----- 6. report ----- */
+function prismaN(){const P=st.prisma,dbs=st.search.dbs.filter(d=>d.name||d.hits),dbT=sum(dbs.map(d=>+d.hits||0)),reg=+P.regs||0,idn=dbT+reg,dup=+P.dupes||0,au=+P.auto||0,ot=+P.other||0,scr=idn-dup-au-ot,exTA=+P.excTA||0,sought=scr-exTA,nr=+P.notRetrieved||0,asd=sought-nr,rs=P.reasons.filter(r=>r.r||+r.n),exFT=sum(rs.map(r=>+r.n||0));
+ return{dbs,dbT,reg,idn,dup,au,ot,scr,exTA,sought,nr,asd,rs,exFT,rep:asd-exFT,stud:st.studies.length}}
+function prismaSVG(){const N=prismaN(),W=820;let y=0,o='';const F='font-family="Schibsted Grotesk, Arial, sans-serif" font-size="14" fill="#0b0f0d"';
+ const box=(x,y0,w,lines,bold)=>{const h=lines.length*19+18;o+=`<rect x="${x}" y="${y0}" width="${w}" height="${h}" fill="#fff" stroke="#0b0f0d" stroke-width="1.4"/>`;lines.forEach((l,i)=>{o+=`<text x="${x+12}" y="${y0+24+i*19}" ${i===0&&bold?'font-weight="700"':''}>${esc(l)}</text>`});return h};
+ const arrowR=(x1,x2,yy)=>{o+=`<line x1="${x1}" y1="${yy}" x2="${x2-8}" y2="${yy}" stroke="#0b0f0d" stroke-width="1.4"/><polygon points="${x2},${yy} ${x2-9},${yy-5} ${x2-9},${yy+5}" fill="#0b0f0d"/>`};
+ const arrowD=(x,y1,y2)=>{o+=`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-8}" stroke="#0b0f0d" stroke-width="1.4"/><polygon points="${x},${y2} ${x-5},${y2-9} ${x+5},${y2-9}" fill="#0b0f0d"/>`};
+ const LX=50,LW=370,RX=460,RW=350,gap=34;y=56;
+ o+=`<rect x="0" y="0" width="${W}" height="38" fill="#00a86b"/><text x="${W/2}" y="25" text-anchor="middle" font-weight="700" fill="#00130b">Identification of studies via databases and registers</text>`;
+ const rowsSec=[];let s0=y;
+ const n=v=>v<0?`${v} (check counts)`:String(v);
+ let hL=box(LX,y,LW,['Records identified from:',...N.dbs.map(d=>`  ${String(d.name||'Database').slice(0,34)} (n = ${+d.hits||0})`),`  Registers (n = ${N.reg})`]),hR=box(RX,y,RW,['Records removed before screening:',`  Duplicate records (n = ${N.dup})`,`  Marked ineligible by automation (n = ${N.au})`,`  Removed for other reasons (n = ${N.ot})`]);
+ arrowR(LX+LW,RX,y+Math.min(hL,hR)/2);let h=Math.max(hL,hR);rowsSec.push(['Identification',s0,y+h]);y+=h+gap;arrowD(LX+LW/2,y-gap,y);s0=y;
+ const step=(L,Rl)=>{const a=box(LX,y,LW,L),b=box(RX,y,RW,Rl);arrowR(LX+LW,RX,y+Math.min(a,b)/2);const hh=Math.max(a,b);y+=hh+gap;return hh};
+ step([`Records screened (n = ${n(N.scr)})`],[`Records excluded (n = ${N.exTA})`]);arrowD(LX+LW/2,y-gap,y);
+ step([`Reports sought for retrieval (n = ${n(N.sought)})`],[`Reports not retrieved (n = ${N.nr})`]);arrowD(LX+LW/2,y-gap,y);
+ const lh=step([`Reports assessed for eligibility (n = ${n(N.asd)})`],['Reports excluded:',...(N.rs.length?N.rs.map(r=>`  ${String(r.r).slice(0,30)} (n = ${+r.n||0})`):['  (none recorded)'])]);
+ rowsSec.push(['Screening',s0,y-gap]);arrowD(LX+LW/2,y-gap,y);s0=y;
+ h=box(LX,y,LW,[`Studies included in review (n = ${N.stud})`,`Reports of included studies (n = ${n(N.rep)})`]);rowsSec.push(['Included',s0,y+h]);y+=h+16;
+ rowsSec.forEach(([t,a,b])=>{o+=`<rect x="0" y="${a}" width="30" height="${b-a}" fill="#ffd6e0"/><text transform="rotate(-90 15 ${(a+b)/2})" x="15" y="${(a+b)/2+5}" text-anchor="middle" font-weight="700" fill="#5a1d2e">${t}</text>`});
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${y}" ${F} role="img" aria-label="PRISMA 2020 flow diagram">${o}</svg>`}
+function sofRow(){const A0=analyse(),m=st.measure,Rr=A0.R,G=st.grade;if(!Rr)return null;
+ const part=sum(A0.ok.map(r=>{const s=r.s;return st.type==='binary'||st.type==='continuous'?(+s.n1||0)+(+s.n2||0):+s.n||0}));
+ let abs='–',ass='–';
+ if(st.type==='binary'&&(m==='RR'||m==='OR')){const cr=A0.ok.map(r=>+r.s.e2/+r.s.n2).sort((a,b)=>a-b),med=cr.length%2?cr[(cr.length-1)/2]:(cr[cr.length/2-1]+cr[cr.length/2])/2;
+  const risk=x=>m==='RR'?med*x:x*med/(1-med+x*med),per=v=>Math.round(v*1000);ass=`${per(med)} per 1,000`;
+  const d=x=>per(risk(Math.exp(x))-med),fmt=v=>`${Math.abs(v)} ${v<0?'fewer':'more'}`;abs=`${per(risk(Math.exp(Rr.mu)))} per 1,000 (${per(risk(Math.exp(Rr.lo)))} to ${per(risk(Math.exp(Rr.hi)))}); ${fmt(d(Rr.mu))} per 1,000`}
+ else if(st.type==='binary'&&m==='RD')abs=`${Math.round(Rr.mu*1000)} per 1,000 (${Math.round(Rr.lo*1000)} to ${Math.round(Rr.hi*1000)})`;
+ else if(m==='MD'||m==='SMD')abs=`${m} ${f(Rr.mu)} (${f(Rr.lo)} to ${f(Rr.hi)})`;
+ const start=G.design==='rct'?4:2,c=Math.max(1,Math.min(4,start+(+G.rob)+(+G.inc)+(+G.ind)+(+G.imp)+(+G.pub)));
+ return{Rr,m,part,abs,ass,c,k:Rr.k}}
+function suggest(){const A0=analyse(),Rr=A0.R,G=st.grade;if(!Rr)return;const m=st.measure;
+ const hiW=sum(A0.ok.filter(r=>robAll(r.s)==='H').map(r=>Rr.w[r.j])),soW=sum(A0.ok.filter(r=>robAll(r.s)==='S').map(r=>Rr.w[r.j]));
+ G.rob=hiW>=50?-2:hiW+soW>=50?-1:0;G.why.rob=`${f(hiW,0)}% of the weight is from high-risk studies and ${f(soW,0)}% from studies with some concerns.`;
+ const piX=Rr.pi&&bt(m,Rr.pi[0])<nullV(m)&&bt(m,Rr.pi[1])>nullV(m);G.inc=Rr.I2>=50&&(piX||!Rr.pi)?-1:0;G.why.inc=`I² = ${f(Rr.I2,0)}%${Rr.pi?`; prediction interval ${ci(m,Rr.pi[0],Rr.pi[1])}${piX?' crosses no effect':''}`:''}.`;
+ const crosses=bt(m,Rr.lo)<nullV(m)&&bt(m,Rr.hi)>nullV(m);let ev=Infinity;if(st.type==='binary')ev=sum(A0.ok.map(r=>(+r.s.e1||0)+(+r.s.e2||0)));
+ G.imp=-(crosses?1:0)-(ev<300?1:0);G.why.imp=`95% CI ${ci(m,Rr.lo,Rr.hi)}${crosses?' includes no effect':''}${Number.isFinite(ev)?`; ${ev} events in total${ev<300?' (below the 300-event rule of thumb)':''}`:''}.`;
+ G.pub=Rr.k>=10&&A0.eg&&A0.eg.p<.1?-1:0;G.why.pub=Rr.k<10?`Only ${Rr.k} studies: too few to test for small-study effects.`:`Egger's test p ${fp(A0.eg?.p)}.`;
+ save()}
+const CERT=['','Very low','Low','Moderate','High'];
+R.report=()=>{const G=st.grade,dsel=(k,lab)=>`<tr><td>${lab}</td><td><select data-b="grade.${k}" aria-label="${lab}" style="min-width:150px">${[[0,'Not serious'],[-1,'Serious (−1)'],[-2,'Very serious (−2)']].map(([v,t])=>`<option value="${v}" ${+G[k]===v?'selected':''}>${t}</option>`).join('')}</select></td><td><input type="text" aria-label="Reason" data-b="grade.why.${k}" value="${esc(G.why[k])}"></td></tr>`;
+ $('#v-report .wrap').innerHTML=`<h2>Report the review</h2>${sampleLine()}
+ <h3>PRISMA 2020 flow diagram</h3><div class="grid"><div class="prisma" id="prismaBox"></div><div>
+ <div class="cols2">${[['dupes','Duplicates removed'],['auto','Removed by automation'],['other','Removed, other reasons'],['excTA','Excluded at title/abstract'],['notRetrieved','Reports not retrieved']].map(([k,t])=>`<div class="fld"><label for="p-${k}">${t}</label><input type="number" min="0" id="p-${k}" data-b="prisma.${k}" value="${esc(st.prisma[k])}"></div>`).join('')}</div>
+ <p class="small"><b>Full-text exclusions</b></p><div id="prR"></div><div class="row"><button type="button" class="sm" id="addR">Add reason</button><button type="button" class="sm" id="fillP">Fill from screening log</button><button type="button" class="sm" id="cpP">Copy SVG</button></div><p class="small muted">Database hits and registers come from the Search step; included studies from the Extract step.</p></div></div>
+ <h3>GRADE certainty</h3><p class="muted small">Start at high for randomised trials and low for observational studies, then rate down. <b>Suggest</b> applies teaching rules of thumb; the judgement is yours.</p>
+ <div class="row" style="margin-bottom:10px"><div style="width:240px">${sel('grade.design',{rct:'Randomised trials (start high)',obs:'Observational studies (start low)'},'Evidence from')}</div><button type="button" id="sugG">Suggest ratings</button></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Domain</th><th>Rating</th><th>Reason</th></tr></thead><tbody>${dsel('rob','Risk of bias')}${dsel('inc','Inconsistency')}${dsel('ind','Indirectness')}${dsel('imp','Imprecision')}${dsel('pub','Publication bias')}</tbody></table></div>
+ <h3>Summary of findings</h3><div id="sof"></div><div class="row" style="margin-top:8px"><button type="button" class="sm" id="cpSof">Copy table as text</button></div>
+ <h3>R code</h3><p class="muted small">Runs the same analysis with metafor${st.type!=='generic'?' and meta':''}. Results should match this page to rounding.</p><div class="row" style="margin-bottom:8px"><button type="button" class="sm pri" data-copy="#rcode">Copy R code</button></div><pre id="rcode"></pre>`;
+ drawReport()};
+function drawReport(){$('#prismaBox').innerHTML=prismaSVG();
+ $('#prR').innerHTML=st.prisma.reasons.map((r,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input type="text" aria-label="Reason" data-b="prisma.reasons.${i}.r" value="${esc(r.r)}"><input type="number" min="0" aria-label="n" data-b="prisma.reasons.${i}.n" value="${esc(r.n)}" style="width:90px"><button type="button" class="sm" data-delr="${i}">Remove</button></div>`).join('');
+ drawSof();$('#rcode').textContent=rCode()}
+function drawSof(){const s=sofRow(),G=st.grade;if(!s){$('#sof').innerHTML='<p class="muted">Run an analysis first.</p>';return}
+ const reasons=['rob','inc','ind','imp','pub'].filter(k=>+G[k]<0).map(k=>({rob:'risk of bias',inc:'inconsistency',ind:'indirectness',imp:'imprecision',pub:'publication bias'})[k]+(+G[k]===-2?' (very serious)':''));
+ $('#sof').innerHTML=`<div class="scroll"><table class="sof stack"><thead><tr><th>Outcome</th><th>Studies (participants)</th><th>Relative effect (95% CI)</th><th>Risk with ${esc(st.gC)}</th><th>With ${esc(st.gI)} (95% CI)</th><th>Certainty</th></tr></thead><tbody><tr><td>${esc(st.outcome||'Outcome')}</td><td>${s.k} (${s.part.toLocaleString('en')})</td><td>${isRatio(s.m)?`${s.m} ${f(bt(s.m,s.Rr.mu))} (${ci(s.m,s.Rr.lo,s.Rr.hi)})`:s.m==='COR'?`r ${f(bt(s.m,s.Rr.mu))} (${ci(s.m,s.Rr.lo,s.Rr.hi)})`:'–'}</td><td>${esc(s.ass)}</td><td>${esc(s.abs)}</td><td><span class="cert" aria-hidden="true">${'⊕'.repeat(s.c)}${'◯'.repeat(4-s.c)}</span> ${CERT[s.c]}${reasons.length?`<br><span class="small muted">Rated down for ${reasons.join(', ')}</span>`:''}</td></tr></tbody></table></div><p class="small muted">${st.type==='binary'&&isRatio(s.m)?'Assumed risk is the median control-group risk across studies.':''}</p>`}
+function rCode(){const t=st.type,m=st.measure,S0=st.studies,q=s=>'"'+String(s??'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+ const v=(k,num=true)=>`c(${S0.map(s=>num?(s[k]===''||s[k]==null||!Number.isFinite(+s[k])?'NA':+s[k]):q(s[k])).join(', ')})`;
+ const meth=st.model,hk=st.hk&&meth!=='FE';const F=FIELDS[t].map(x=>x[0]);
+ const L=['# '+(st.title||'Meta-analysis'),'# install.packages(c("metafor", "meta"))','library(metafor)','','dat <- data.frame(',`  study = ${v('name',false)},`,`  year = ${v('year')},`,`  subgroup = ${v('sub',false)},`,...F.map((k,i)=>`  ${k} = ${v(k)}${i<F.length-1?',':''}`),')',''];
+ let tr='';
+ if(t==='binary'){L.push(`dat <- escalc(measure = "${m}", ai = e1, n1i = n1, ci = e2, n2i = n2, data = dat${m==='RD'?', add = 0':', drop00 = TRUE'})`);if(isRatio(m))tr='exp'}
+ else if(t==='continuous')L.push(`dat <- escalc(measure = "${m}", m1i = m1, sd1i = sd1, n1i = n1, m2i = m2, sd2i = sd2, n2i = n2, data = dat)`);
+ else if(t==='corr'){L.push('dat <- escalc(measure = "ZCOR", ri = r, ni = n, data = dat)');tr='transf.ztor'}
+ else{L.push(isRatio(m)?`dat$yi <- log(dat$est)\ndat$vi <- ((log(dat$hi) - log(dat$lo)) / (2 * qnorm(0.975)))^2`:`dat$yi <- dat$est\ndat$vi <- ((dat$hi - dat$lo) / (2 * qnorm(0.975)))^2`);if(isRatio(m))tr='exp'}
+ const ta=tr?`, transf = ${tr}`:'',at=tr==='exp'?', atransf = exp':tr?', transf = transf.ztor':'';
+ L.push('',`res <- rma(yi, vi, data = dat, method = "${meth}"${hk?', test = "knha"':''}, slab = paste(study, year))`,'summary(res)',`predict(res${ta})  # pooled estimate${meth!=='FE'?'; note: predict() uses a normal quantile for the prediction interval, this tool uses t with k - 2 df':''}`,`forest(res${at}, header = TRUE)`,'funnel(res)','regtest(res, model = "lm")  # Egger\'s regression test',`leave1out(res${ta})`);
+ if(st.useSub)L.push('','# Subgroups: separate tau^2 in each subgroup, then a test of differences (as in RevMan)',`sub <- lapply(split(dat, dat$subgroup), function(d) rma(yi, vi, data = d, method = "${meth}"${hk?', test = "knha"':''}))`,'sapply(sub, function(r) c(est = coef(r), se = r$se, I2 = r$I2, tau2 = r$tau2))','rma(sapply(sub, coef), sei = sapply(sub, function(r) r$se), method = "FE")  # QE is the test for subgroup differences');
+ const mt=meth==='FE'?'common = TRUE, random = FALSE':`common = FALSE, random = TRUE, method.tau = "${meth}"${hk?', method.random.ci = "HK"':''}`,sg=st.useSub?', subgroup = subgroup':'';
+ if(t==='binary')L.push('','# The same with the meta package (version 7 or later)','library(meta)',`m <- metabin(e1, n1, e2, n2, studlab = paste(study, year), data = dat, sm = "${m}", method = "Inverse", ${mt}${sg})`,'summary(m); forest(m); funnel(m)');
+ if(t==='continuous')L.push('','# The same with the meta package (version 7 or later)','library(meta)',`m <- metacont(n1, m1, sd1, n2, m2, sd2, studlab = paste(study, year), data = dat, sm = "${m}"${m==='SMD'?', method.smd = "Hedges"':''}, ${mt}${sg})`,'summary(m); forest(m); funnel(m)');
+ if(t==='corr')L.push('','# The same with the meta package (version 7 or later)','library(meta)',`m <- metacor(r, n, studlab = paste(study, year), data = dat, sm = "ZCOR", ${mt}${sg})`,'summary(m); forest(m)');
+ return L.join('\n')}
+
+/* ----- events ----- */
+const setP=(p,val)=>{const ks=p.split('.'),last=ks.pop();const o=ks.reduce((a,k)=>a[k],st);o[last]=val};
+function live(p){const v=ui.view;
+ if(v==='question')updQ();else if(v==='search'){updS();if(p==='framework')R.search()}else if(v==='extract'){if(p==='type'){if(!MEAS[st.type].includes(st.measure))st.measure=MEAS[st.type][0];R.extract()}else if(p==='subName')$('#xt thead th:nth-child(3)').textContent=st.subName}
+ else if(v==='analyse')drawA();else if(v==='report'){if(p.startsWith('grade'))drawSof();else drawReport()}
+ if(p==='framework'&&v==='question')R.question();nav()}
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.b){let val=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?'':+t.value):t.value;if(t.dataset.b==='lowerBetter')val=t.value==='true';if(/^grade\.(rob|inc|ind|imp|pub)$/.test(t.dataset.b))val=+t.value;st.isSample=st.isSample&&true;setP(t.dataset.b,val);save();live(t.dataset.b);return}
+ if(t.dataset.s!=null){const s=st.studies[+t.dataset.s],k=t.dataset.f;s[k]=t.type==='number'?(t.value===''?'':+t.value):t.value;save();effCell(+t.dataset.s);if(k==='name'||k==='year')robRows();nav();return}
+ if(t.id==='scrFilter'){ui.filter=t.value;drawScreen()}});
+function flash(b,msg){const o=b.dataset.o||b.textContent;b.dataset.o=o;b.textContent=msg;setTimeout(()=>b.textContent=o,1600)}
+async function copy(text,b){try{await navigator.clipboard.writeText(text);flash(b,'Copied')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();flash(b,ok?'Copied':'Copy blocked: select the text instead')}}
+let confirmBlank=0,confirmClear=0;
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(d.copy){copy($(d.copy).textContent,b);return}
+ if(d.deldb!=null){st.search.dbs.splice(+d.deldb,1);save();dbRows();updS();return}
+ if(b.id==='addDb'){st.search.dbs.push({name:'',hits:''});save();dbRows();return}
+ if(d.stage){ui.stage=d.stage;ui.cur=null;R.screen();return}
+ if(d.rec){ui.cur=+d.rec;drawScreen();return}
+ if(d.dec){decide(d.dec);return}
+ if(d.undup){const r=st.records.find(x=>x.id===+d.undup);r.dup=false;save();drawScreen();nav();return}
+ if(b.id==='impGo'){$('#impMsg').textContent=importRecs($('#impText').value);$('#impText').value='';drawScreen();nav();return}
+ if(b.id==='impClear'){if(!confirmClear){confirmClear=1;b.textContent='Click again to remove all';setTimeout(()=>{confirmClear=0;b.textContent='Remove all records'},3000);return}st.records=[];confirmClear=0;save();R.screen();nav();return}
+ if(b.id==='toExtract'){let n=0;st.records.filter(r=>!r.dup&&r.ft==='inc'&&!r.sid).forEach(r=>{const sid='s'+Date.now().toString(36)+n;st.studies.push({id:sid,name:(r.authors||r.title).split(/[;,]/)[0].slice(0,40),year:r.year,sub:'',rob:[]});r.sid=sid;n++});save();$('#toxMsg').textContent=n?`${n} added to Extract.`:'Nothing new to add.';nav();return}
+ if(d.delst!=null){st.studies.splice(+d.delst,1);save();R.extract();nav();return}
+ if(b.id==='addSt'){st.studies.push({id:'s'+Date.now().toString(36),name:'',year:'',sub:'',rob:[]});save();R.extract();nav();return}
+ if(b.id==='pasteGo'){const F=FIELDS[st.type].map(x=>x[0]);let n=0;$('#pasteSt').value.split('\n').filter(l=>l.trim()).forEach(l=>{const c=l.split(l.includes('\t')?'\t':',').map(x=>x.trim());if(c.length<3+F.length)return;const s={id:'s'+Date.now().toString(36)+n,name:c[0],year:c[1],sub:c[2],rob:[]};F.forEach((k,i)=>s[k]=c[3+i]===''?'':+c[3+i]);st.studies.push(s);n++});save();R.extract();$('#pasteMsg').textContent=`${n} rows added.`;nav();return}
+ if(d.rob){const[i,k]=d.rob.split('-').map(Number),s=st.studies[i];s.rob=s.rob||[];const cyc=['L','S','H',''];s.rob[k]=cyc[(cyc.indexOf(s.rob[k]||'')+1)%4];save();robRows();return}
+ if(b.id==='addR'){st.prisma.reasons.push({r:'',n:0});save();drawReport();return}
+ if(d.delr!=null){st.prisma.reasons.splice(+d.delr,1);save();drawReport();return}
+ if(b.id==='fillP'){const nd=st.records.filter(r=>!r.dup),N=prismaN();st.prisma.dupes=Math.max(0,N.idn-st.prisma.auto-st.prisma.other-nd.length);st.prisma.excTA=nd.filter(r=>r.ta==='exc').length;const ft=nd.filter(r=>r.ft==='exc');st.prisma.notRetrieved=ft.filter(r=>r.reason==='Full text not available').length;const c={};ft.filter(r=>r.reason!=='Full text not available').forEach(r=>c[r.reason||'Not stated']=(c[r.reason||'Not stated']||0)+1);st.prisma.reasons=Object.entries(c).map(([r,n])=>({r,n}));save();R.report();return}
+ if(b.id==='cpP'){copy(prismaSVG(),b);return}
+ if(b.id==='sugG'){suggest();R.report();return}
+ if(b.id==='cpSof'){const s=sofRow();if(s)copy(`Outcome\tStudies (participants)\tRelative effect (95% CI)\tAssumed risk\tWith intervention\tCertainty\n${st.outcome}\t${s.k} (${s.part})\t${s.m} ${f(bt(s.m,s.Rr.mu))} (${ci(s.m,s.Rr.lo,s.Rr.hi)})\t${s.ass}\t${s.abs}\t${CERT[s.c]}`,b);return}
+ if(b.id==='openProj'){$('#pjMsg').textContent='';$('#proj').showModal();return}
+ if(b.id==='pjClose'){$('#proj').close();return}
+ if(b.id==='pjCopy'){copy(JSON.stringify(st,null,1),b);return}
+ if(b.id==='pjCsv'){const F=FIELDS[st.type].map(x=>x[0]),qq=x=>/[",\n]/.test(String(x??''))?'"'+String(x).replace(/"/g,'""')+'"':String(x??'');copy(['study,year,subgroup,'+F.join(',')+','+ROBD.map((_,i)=>'rob_d'+(i+1)).join(','),...st.studies.map(s=>[s.name,s.year,s.sub,...F.map(k=>s[k]),...ROBD.map((_,i)=>(s.rob||[])[i]||'')].map(qq).join(','))].join('\n'),b);return}
+ if(b.id==='pjLoad'){loadText($('#pjText').value);return}
+ if(b.id==='pjSample'){st=sample();save();$('#proj').close();show();return}
+ if(b.id==='pjBlank'){if(!confirmBlank){confirmBlank=1;b.textContent='Click again: this replaces your review';setTimeout(()=>{confirmBlank=0;b.textContent='Start a blank review'},3500);return}confirmBlank=0;st=blank();save();$('#proj').close();location.hash='#question';show();return}
+});
+function loadText(t){try{const o=JSON.parse(t);if(!o||o.v!==1||!Array.isArray(o.studies))throw 0;st=Object.assign(blank(),o);save();$('#proj').close();show()}catch(e){$('#pjMsg').textContent='That is not an Evidence Workbench project file.'}}
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='pjFile'&&t.files[0])t.files[0].text().then(loadText);
+ if(t.id==='impFile'&&t.files[0])t.files[0].text().then(x=>{$('#impMsg').textContent=importRecs(x);drawScreen();nav()})});
+document.addEventListener('keydown',e=>{if(ui.view!=='screen'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||$('#proj').open)return;const k=e.key.toLowerCase();
+ if(k==='i')decide('inc');else if(k==='e')decide('exc');else if(k==='m'&&ui.stage==='ta')decide('may');else if(k==='j'||k==='arrowdown'){step(1);e.preventDefault()}else if(k==='k'||k==='arrowup'){step(-1);e.preventDefault()}});
+window.addEventListener('hashchange',show);
+show();
+const ffig=$('#v-analyse');ro.observe(ffig);
+}
+</script>
+</body>
+</html>
